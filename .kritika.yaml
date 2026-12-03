@@ -1,18 +1,18 @@
 ---
 # yaml-language-server: $schema=https://kritika.home-operations.com/kritika.schema.json
 review:
-  model: bifrost/anthropic/claude-sonnet-5-5
-  fallback: bifrost/proxyapi/claude-sonnet-5-5
+  model: agentgateway/anthropic/claude-sonnet-5-5
+  fallback: agentgateway/proxyapi/claude-sonnet-5-5
   effort: high
   approve: true
   agents:
     - name: deps
-      model: bifrost/opencode/deepseek-v4.1-flash
+      model: agentgateway/opencode/deepseek-v4.1-flash
       when:
         - { name: renovate, expr: pr.bot }
     - name: deep
-      model: bifrost/anthropic/claude-opus-5-5
-      fallback: bifrost/proxyapi/claude-opus-5-5
+      model: agentgateway/anthropic/claude-opus-5-5
+      fallback: agentgateway/proxyapi/claude-opus-5-5
       effort: high
       when:
         - name: engine
@@ -43,8 +43,8 @@ review:
         - name: large
           expr: pr.lines > 1500
 confidence:
-  model: bifrost/anthropic/claude-sonnet-5-5
-  fallback: bifrost/proxyapi/claude-sonnet-5-5
+  model: agentgateway/anthropic/claude-sonnet-5-5
+  fallback: agentgateway/proxyapi/claude-sonnet-5-5
   threshold: 4
   gate:
     when:
