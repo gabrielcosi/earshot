@@ -18,18 +18,19 @@ mise run run             # build Earshot.app and open it
 
 ## Tasks
 
-| Task                         | What it does                                                                     |
-| ---------------------------- | -------------------------------------------------------------------------------- |
-| `mise run serve`             | Run the speech engine in the foreground, with its playground in the browser      |
-| `mise run test`              | Unit tests; hermetic and sub-second                                              |
-| `mise run test-live`         | Tests against the engine started by `mise run serve`                             |
-| `mise run test-capture`      | Capture this Mac's audio through the real process tap; plays sound               |
-| `mise run lint`              | swift-format and SwiftLint, strict                                               |
-| `mise run check`             | Lint, unit tests, and the dead-code scan                                         |
-| `mise run verify`            | Check, rebuild the engine, and run the live tests against it; quit Earshot first |
-| `mise run build`             | Build `build/Earshot.app`                                                        |
-| `mise run release <version>` | Build a notarized DMG and add it to the update feed                              |
-| `mise run publish <version>` | Tag the release and publish it on GitHub                                         |
+| Task                         | What it does                                                                                                                                                                          |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mise run serve`             | Run the speech engine in the foreground, with its playground in the browser                                                                                                           |
+| `mise run test`              | Unit tests; hermetic and sub-second                                                                                                                                                   |
+| `mise run test-live`         | Tests against the engine started by `mise run serve`                                                                                                                                  |
+| `mise run test-capture`      | Capture this Mac's audio through the real process tap and the default microphone; plays sound. Bluetooth headphones as input switch to their call profile and light the mic indicator |
+| `mise run test-capture-rate` | Change the output's sample rate while capturing, then restore it. Glitches anything playing; if interrupted, set the rate back in Audio MIDI Setup                                    |
+| `mise run lint`              | swift-format and SwiftLint, strict                                                                                                                                                    |
+| `mise run check`             | Lint, unit tests, and the dead-code scan                                                                                                                                              |
+| `mise run verify`            | Check, rebuild the engine, and run the live tests against it; quit Earshot first                                                                                                      |
+| `mise run build`             | Build `build/Earshot.app`                                                                                                                                                             |
+| `mise run release <version>` | Build a notarized DMG and add it to the update feed                                                                                                                                   |
+| `mise run publish <version>` | Tag the release and publish it on GitHub                                                                                                                                              |
 
 ## Dependency updates
 

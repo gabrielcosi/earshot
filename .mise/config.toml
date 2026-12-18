@@ -145,9 +145,14 @@ env = { EARSHOT_LIVE = "1" }
 run = "swift test --filter Live"
 
 [tasks.test-capture]
-description = "Capture this Mac's audio through the real process tap (plays sound; needs audio-capture permission)"
+description = "Capture this Mac's audio through the real process tap and the default microphone (plays sound; needs audio-capture and microphone permission; Bluetooth headphones as input switch to their call profile)"
 env = { EARSHOT_CAPTURE = "1" }
-run = "swift test --filter SystemCapture"
+run = "swift test --filter SystemCaptureTests"
+
+[tasks.test-capture-rate]
+description = "Change the output's sample rate while capturing, then restore it (glitches anything playing; if interrupted, set the rate back in Audio MIDI Setup)"
+env = { EARSHOT_CAPTURE_RATE = "1" }
+run = "swift test --filter SystemCaptureRateTests"
 
 [tasks.dead-code]
 description = "Fail on unused declarations (Periphery reads the native build system's index store)"

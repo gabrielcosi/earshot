@@ -131,6 +131,13 @@ backend = "npm:oxfmt"
 [[tools.periphery]]
 version = "3.8.0"
 backend = "aqua:peripheryapp/periphery"
+unsupported_platforms = [
+    "linux-arm64",
+    "linux-arm64-musl",
+    "linux-x64",
+    "linux-x64-musl",
+    "windows-x64",
+]
 
 [tools.periphery."platforms.macos-arm64"]
 checksum = "sha256:07d4e286e31dd79164df39097e0b59f533c94badbe18158464a455ea88a166d7"
@@ -147,6 +154,7 @@ backend = "pipx:meson"
 [[tools.swiftlint]]
 version = "0.65.1"
 backend = "aqua:realm/SwiftLint"
+unsupported_platforms = ["windows-x64"]
 
 [tools.swiftlint."platforms.linux-arm64"]
 checksum = "sha256:9ffa52f478e6d8eb485d37d14715ffac90abc81c58f3370d598bf75be05605f8"
@@ -221,6 +229,11 @@ provenance = "github-attestations"
 [[tools.xcbeautify]]
 version = "3.2.1"
 backend = "aqua:cpisciotta/xcbeautify"
+unsupported_platforms = [
+    "linux-arm64",
+    "linux-arm64-musl",
+    "windows-x64",
+]
 
 [tools.xcbeautify."platforms.linux-x64"]
 checksum = "sha256:5302e480b01910fcda9071fcc5a64f0a7fce904965834a1e9ed065bc9638bfe9"

@@ -20,20 +20,21 @@ Write Swift that is idiomatic, DRY, and properly unit and live tested.
 
 `mise` pins the versions and owns the commands; `lefthook` runs them on commit and push. `mise install` sets up both, and installs the hooks as a postinstall step. Nothing goes to Homebrew or `~/Library/Caches`: the engine and its SentencePiece dependency build into `.deps/`, and `NEMO_SPEECH_MODEL_DIR` points the model downloads at `models/`. The Swift toolchain comes from Xcode and mise cannot pin it. Xcode 27 / Swift 6.4 is what everything here was verified against.
 
-| Command                  | Does                                                                             |
-| ------------------------ | -------------------------------------------------------------------------------- |
-| `mise run engine:build`  | Build SentencePiece, the echo canceller, and `nemo-speech` (Metal) into `.deps/` |
-| `mise run engine:aec`    | Build webrtc-audio-processing (WebRTC AEC3) with its abseil into `.deps/`        |
-| `mise run engine:models` | Download the ASR and diarization GGUFs into `models/`                            |
-| `mise run serve`         | Run the engine in the foreground on `127.0.0.1:8765`, with the playground        |
-| `mise run build` / `run` | Bundle `build/Earshot.app` / and open it                                         |
-| `mise run fmt`           | Format Swift sources in place                                                    |
-| `mise run lint`          | `swift format lint` then `swiftlint`, neither modifying anything                 |
-| `mise run test`          | The hermetic suite                                                               |
-| `mise run test-live`     | The engine-backed layer; needs `mise run serve`                                  |
-| `mise run test-capture`  | The real process tap; plays sound, needs audio-capture permission                |
-| `mise run dead-code`     | Fail on unused declarations                                                      |
-| `mise run check`         | What gates a change: `lint`, `test`, `dead-code`                                 |
+| Command                      | Does                                                                                            |
+| ---------------------------- | ----------------------------------------------------------------------------------------------- |
+| `mise run engine:build`      | Build SentencePiece, the echo canceller, and `nemo-speech` (Metal) into `.deps/`                |
+| `mise run engine:aec`        | Build webrtc-audio-processing (WebRTC AEC3) with its abseil into `.deps/`                       |
+| `mise run engine:models`     | Download the ASR and diarization GGUFs into `models/`                                           |
+| `mise run serve`             | Run the engine in the foreground on `127.0.0.1:8765`, with the playground                       |
+| `mise run build` / `run`     | Bundle `build/Earshot.app` / and open it                                                        |
+| `mise run fmt`               | Format Swift sources in place                                                                   |
+| `mise run lint`              | `swift format lint` then `swiftlint`, neither modifying anything                                |
+| `mise run test`              | The hermetic suite                                                                              |
+| `mise run test-live`         | The engine-backed layer; needs `mise run serve`                                                 |
+| `mise run test-capture`      | The real process tap and microphone; plays sound, needs audio-capture and microphone permission |
+| `mise run test-capture-rate` | Change the output's sample rate while capturing, then restore it                                |
+| `mise run dead-code`         | Fail on unused declarations                                                                     |
+| `mise run check`             | What gates a change: `lint`, `test`, `dead-code`                                                |
 
 **swift-format owns layout, SwiftLint owns safety and logic.** Every SwiftLint rule about whitespace, line breaks, or commas is disabled in `.swiftlint.yml` so the two cannot disagree. Both are clean, with no baseline and no suppressions. A violation is a thing to fix, not a rule to switch off. If a rule is wrong for this codebase, disable it in `.swiftlint.yml` with the reason written down.
 
@@ -80,13 +81,13 @@ Check every visible change on screen before handing it over: build, open the sta
 
 Three layers, each covering what the one below cannot:
 
-| Layer   | Command                 | Covers                                                                                                                                                                                                                                                      |
-| ------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit    | `mise run test`         | Protocol encoding and decoding, transcript assembly, language detection, export, capture conversion (tap-shaped buffers at 44.1 and 48 kHz must come out as 16 kHz at the same pitch), and echo cancellation on synthetic echo. Hermetic and a few seconds. |
-| Live    | `mise run test-live`    | The engine: endpointing, diarization, and language switching, streamed at real-time pace from `Tests/EarshotKitTests/Fixtures/`; that cancelled echo transcribes to nothing; and Apple Translation's timing, which needs German → English installed.        |
-| Capture | `mise run test-capture` | The real process tap: plays a clip and captures it at real-time rate. Makes sound and needs the audio-capture permission for Terminal.                                                                                                                      |
+| Layer   | Command                 | Covers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------- | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit    | `mise run test`         | Protocol encoding and decoding, transcript assembly, language detection, export, capture conversion (tap-shaped buffers at 44.1 and 48 kHz must come out as 16 kHz at the same pitch), and echo cancellation on synthetic echo. Hermetic and a few seconds.                                                                                                                                                                                                                                                                                         |
+| Live    | `mise run test-live`    | The engine: endpointing, diarization, and language switching, streamed at real-time pace from `Tests/EarshotKitTests/Fixtures/`; that cancelled echo transcribes to nothing; and Apple Translation's timing, which needs German → English installed.                                                                                                                                                                                                                                                                                                |
+| Capture | `mise run test-capture` | The real process tap: plays a clip and captures it at real-time rate, stops and rebuilds it while its queue is busy, and stops a session's captures (microphone, tap, echo reference, kept audio) in the app's order. Makes sound, opens the default microphone (Bluetooth headphones as input switch to their call profile and light the mic indicator), and needs the audio-capture and microphone permissions for Terminal. `mise run test-capture-rate` also changes the output's sample rate and restores it, which glitches anything playing. |
 
-The live layer streams at real-time pace on purpose. Endpointing depends on it: streamed five times faster, the same clip comes back as a single final. The fixtures are `say` voices generated by `mise run fixtures`. They are cleaner than real people and do not overlap, so a pass here is necessary, not sufficient. The microphone has no automated test: driving it needs a virtual input device, which means installing an audio driver. Its conversion shares the resampler the unit tests cover, and the tap it rebuilds after a configuration change is unit tested; the restart itself is checked by hand, by starting a FaceTime call while listening.
+The live layer streams at real-time pace on purpose. Endpointing depends on it: streamed five times faster, the same clip comes back as a single final. The fixtures are `say` voices generated by `mise run fixtures`. They are cleaner than real people and do not overlap, so a pass here is necessary, not sufficient. The microphone's content has no automated test: driving it needs a virtual input device, which means installing an audio driver; the capture layer only starts and stops it. Its conversion shares the resampler the unit tests cover, and the tap it rebuilds after a configuration change is unit tested; the restart itself is checked by hand, by starting a FaceTime call while listening.
 
 ## Layout
 

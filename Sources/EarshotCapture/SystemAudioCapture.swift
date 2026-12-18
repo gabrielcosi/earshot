@@ -14,7 +14,7 @@ import os
 /// the output's rate before the format is read, and capture restarts when the output changes.
 ///
 /// Unchecked Sendable: after `start`, every change to its state runs on `queue`, where the
-/// Core Audio listeners also run.
+/// Core Audio listeners also run. The audio itself arrives on `ioQueue` and touches no state.
 public final class SystemAudioCapture: @unchecked Sendable {
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var aggregateID = AudioObjectID(kAudioObjectUnknown)
@@ -27,8 +27,16 @@ public final class SystemAudioCapture: @unchecked Sendable {
     private var sources: Set<String>
     /// The process objects the current tap holds, when it holds chosen apps.
     private var tapped: Set<AudioObjectID> = []
-    private let queue = DispatchQueue(
+    /// Internal so the capture tests can keep it busy while the tap delivers.
+    let queue = DispatchQueue(
         label: "com.gabrielcosi.earshot.system-audio", qos: .userInitiated)
+    /// Never `queue`: "All IOBlocks are dispatched synchronously" (AudioHardware.h), so the HAL's
+    /// IO thread holds its IO context's lock while it waits for this queue, and
+    /// `AudioDeviceStop` waits for that lock. Called from the queue it waits on, they deadlock.
+    /// Waiting for the lock is also why nothing reaches `onAudio` after `stop` returns: observed
+    /// in the capture tests, not promised by the header.
+    private let ioQueue = DispatchQueue(
+        label: "com.gabrielcosi.earshot.system-audio.io", qos: .userInitiated)
     private let log = Logger(subsystem: "com.gabrielcosi.earshot", category: "capture")
 
     private static let defaultOutput = AudioObjectPropertyAddress(
@@ -58,8 +66,8 @@ public final class SystemAudioCapture: @unchecked Sendable {
         }
     }
 
-    /// `onRestart` is called after the tap has been rebuilt on another output device. `kept`
-    /// receives the same audio at its own rate.
+    /// `onRestart` is called when the tap is rebuilt, as on another output device, before the
+    /// new tap delivers anything. `kept` receives the same audio at its own rate.
     public func start(
         onAudio: @escaping @Sendable (Data) -> Void, kept: KeptOutput? = nil,
         onRestart: @escaping @Sendable () -> Void = {}
@@ -91,9 +99,9 @@ public final class SystemAudioCapture: @unchecked Sendable {
     private func restart() {
         guard let onAudio else { return }
         stopTap()
+        onRestart?()
         do {
             try startTap(onAudio: onAudio)
-            onRestart?()
             log.notice("system audio restarted")
         } catch {
             log.error("system audio restart failed: \(error, privacy: .public)")
@@ -162,7 +170,7 @@ public final class SystemAudioCapture: @unchecked Sendable {
         if kept != nil, keptResampler == nil { throw CaptureError.unsupportedFormat }
 
         try check("AudioDeviceCreateIOProcIDWithBlock") {
-            AudioDeviceCreateIOProcIDWithBlock(&procID, aggregateID, queue) {
+            AudioDeviceCreateIOProcIDWithBlock(&procID, aggregateID, ioQueue) {
                 _, input, _, _, _ in
                 guard
                     let buffer = AVAudioPCMBuffer(
@@ -216,11 +224,11 @@ public final class SystemAudioCapture: @unchecked Sendable {
         guard status == noErr else { throw CaptureError.coreAudio(call, status) }
     }
 
-    private static func defaultOutputDevice() throws -> AudioObjectID {
+    static func defaultOutputDevice() throws -> AudioObjectID {
         try property(AudioObjectID(kAudioObjectSystemObject), defaultOutput, AudioObjectID(0))
     }
 
-    private static func rate(of device: AudioObjectID) throws -> Float64 {
+    static func rate(of device: AudioObjectID) throws -> Float64 {
         try property(device, nominalRate, Float64(0))
     }
 
