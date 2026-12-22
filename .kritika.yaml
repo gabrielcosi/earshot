@@ -45,7 +45,7 @@ review:
 confidence:
   model: agentgateway/anthropic/claude-sonnet-5-6
   fallback: agentgateway/proxyapi/claude-sonnet-5-5
-  effort: high
+  effort: low
   threshold: 4
   gate:
     when:
