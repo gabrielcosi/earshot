@@ -1,7 +1,7 @@
 ---
 # yaml-language-server: $schema=https://kritika.home-operations.com/kritika.schema.json
 review:
-  model: agentgateway/anthropic/claude-sonnet-5-5
+  model: agentgateway/anthropic/claude-sonnet-5-6
   fallback: agentgateway/proxyapi/claude-sonnet-5-5
   effort: high
   approve: true
@@ -11,7 +11,7 @@ review:
       when:
         - { name: renovate, expr: pr.bot }
     - name: deep
-      model: agentgateway/anthropic/claude-opus-5-5
+      model: agentgateway/anthropic/claude-opus-5-6
       fallback: agentgateway/proxyapi/claude-opus-5-5
       effort: high
       when:
@@ -43,8 +43,9 @@ review:
         - name: large
           expr: pr.lines > 1500
 confidence:
-  model: agentgateway/anthropic/claude-sonnet-5-5
+  model: agentgateway/anthropic/claude-sonnet-5-6
   fallback: agentgateway/proxyapi/claude-sonnet-5-5
+  effort: high
   threshold: 4
   gate:
     when:
